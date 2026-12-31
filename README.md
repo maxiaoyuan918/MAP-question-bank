@@ -4,7 +4,7 @@ MAP 官方原卷题库（26 个系列、525 套、7745 题），纯静态网站�
 
 ## 在线地址
 
-https://maxiaoyuan918.github.io/map-question-bank/
+https://maxiaoyuan918.github.io/MAP-question-bank/
 
 ## 本地预览
 
@@ -12,11 +12,11 @@ https://maxiaoyuan918.github.io/map-question-bank/
 
 ## 部署到 GitHub Pages（只需设置一次）
 
-1. 在 GitHub 新建一个**公开**空仓库，名字 `map-question-bank`（不要勾选 README / .gitignore / License）。
+1. 在 GitHub 新建一个**公开**空仓库，名字 `MAP-question-bank`（不要勾选 README / .gitignore / License）。
 2. 在本目录执行：
 
    ```bash
-   git remote add origin git@github.com:maxiaoyuan918/map-question-bank.git
+   git remote add origin git@github.com:maxiaoyuan918/MAP-question-bank.git
    git push -u origin main
    ```
 

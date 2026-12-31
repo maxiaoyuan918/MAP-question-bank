@@ -12,7 +12,7 @@ python3 -c "import json,re;s=open('data/bank.js',encoding='utf8').read();json.lo
 # 2) 检查远端
 if ! git remote get-url origin >/dev/null 2>&1; then
   echo "还没有配置远端。请先执行："
-  echo "  git remote add origin git@github.com:maxiaoyuan918/map-question-bank.git"
+  echo "  git remote add origin git@github.com:maxiaoyuan918/MAP-question-bank.git"
   exit 1
 fi
 
@@ -29,4 +29,4 @@ fi
 BRANCH="$(git branch --show-current)"
 git push -u origin "$BRANCH"
 echo "已推送。等 1-2 分钟，GitHub Pages 会自动更新："
-echo "  https://maxiaoyuan918.github.io/map-question-bank/"
+echo "  https://maxiaoyuan918.github.io/MAP-question-bank/"
