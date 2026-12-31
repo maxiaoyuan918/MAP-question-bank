@@ -4,26 +4,22 @@ MAP 官方原卷题库（26 个系列、525 套、7745 题），纯静态网站�
 
 ## 在线地址
 
-https://maxiaoyuan918.github.io/MAP-question-bank/
+https://map-question-bank.pages.dev
+
+## 部署方式
+
+Cloudflare Pages 已连接本仓库的 `main` 分支：每次 `git push` 后自动重新部署，无需手动上传。
+
+- 分支：`main`
+- Framework preset：`None`
+- Build command：留空
+- Build output directory：`/`
+- `_headers`：`index.html` / `app.js` / `styles.css` / `data/bank.js` 每次校验更新；`assets/*` 缓存 7 天
+- `.nojekyll`：仅为兼容 GitHub Pages 保留
 
 ## 本地预览
 
 直接用浏览器打开 `index.html` 即可，无需服务器。
-
-## 部署到 GitHub Pages（只需设置一次）
-
-1. 在 GitHub 新建一个**公开**空仓库，名字 `MAP-question-bank`（不要勾选 README / .gitignore / License）。
-2. 在本目录执行：
-
-   ```bash
-   git remote add origin git@github.com:maxiaoyuan918/MAP-question-bank.git
-   git push -u origin main
-   ```
-
-3. 打开仓库的 **Settings → Pages**：
-   - Source 选 **Deploy from a branch**
-   - Branch 选 **main**，目录选 **/ (root)**，点 **Save**
-4. 等 1–3 分钟，访问上面的在线地址。`.nojekyll` 已存在，可跳过 Jekyll 构建。
 
 ## 后期更新（每次改完题库）
 
@@ -31,9 +27,7 @@ https://maxiaoyuan918.github.io/MAP-question-bank/
 ./deploy.sh "说明这次改了什么"
 ```
 
-脚本会自动检查 `app.js` 语法和 `data/bank.js` 数据、提交并推送；1–2 分钟后 Pages 自动生效。若只改了 `data/bank.js`，浏览器可能有缓存，按 `Cmd+Shift+R` 强制刷新即可。
-
-手动方式等价于：
+脚本会先检查 `app.js` 语法与 `data/bank.js` 数据是否可解析，再提交并推送到 GitHub；Cloudflare Pages 检测到推送后 1–2 分钟自动上线。也可以手动：
 
 ```bash
 git add -A && git commit -m "更新说明" && git push origin main
@@ -41,5 +35,6 @@ git add -A && git commit -m "更新说明" && git push origin main
 
 ## 注意
 
-- 仓库约 400 MB（1 万多张原卷图），公开仓库所有人可访问；若只想教师内部使用，请改为私有仓库（Pages 需 GitHub Pro）或换用带访问控制的托管。
-- GitHub Pages 建议站点总量 < 1 GB、每月流量 < 100 GB。频繁更新只改 `data/bank.js`，历史会缓慢增长，接近上限时可重新压缩历史。
+- 仓库约 400 MB（1 万余张原卷图）。Cloudflare Pages 免费版上限：单站点 20,000 个文件、单文件 25 MiB，目前约 10,470 个文件、最大文件 `data/bank.js` 约 19 MB。
+- 全量 `data/bank.js` 19 MB，Brotli 压缩后约 2.9 MB，首次打开需下载这部分；浏览器会走校验缓存，更新后自动取新版。
+- GitHub 仓库是公开的（任何人可看源码与原卷图）；网站访客只会看到 `map-question-bank.pages.dev`。若想仓库也仅自己可见，可在 GitHub 把仓库改为私有（Cloudflare Pages 免费版同样支持私有仓库拉取）。

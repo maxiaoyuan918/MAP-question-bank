@@ -28,5 +28,5 @@ fi
 # 4) 推送当前分支
 BRANCH="$(git branch --show-current)"
 git push -u origin "$BRANCH"
-echo "已推送。等 1-2 分钟，GitHub Pages 会自动更新："
-echo "  https://maxiaoyuan918.github.io/MAP-question-bank/"
+echo "已推送。等 1-2 分钟，Cloudflare Pages 会自动重新部署："
+echo "  https://map-question-bank.pages.dev"
