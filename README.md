@@ -14,8 +14,15 @@ Cloudflare Pages 已连接本仓库的 `main` 分支：每次 `git push` 后自�
 - Framework preset：`None`
 - Build command：留空
 - Build output directory：`/`
-- `_headers`：`index.html` / `app.js` / `styles.css` / `data/manifest.js` / `data/series/*` 每次校验更新；`assets/*` 缓存 7 天
+- `_headers`：`index.html` / `auth.js` / `app.js` / `styles.css` / `data/manifest.js` / `data/series/*` 每次校验更新；`assets/*` 缓存 7 天
 - `.nojekyll`：仅为兼容 GitHub Pages 保留
+
+## 登录访问
+
+网站打开后先显示教师登录页，输入用户名和密码后才能进入题库（登录状态保存在本机浏览器，30 天内免登录；右上角「退出」可注销）。
+
+- 账号配置在 `auth.js` 顶部：`USER` 为用户名（不区分大小写），`PASS_HASH` 为 `sha256('map:teacher:' + 密码)` 的哈希，仓库中不保存明文密码。
+- 说明：本站是纯静态站点，登录属于前端门禁，用于防止链接被随意打开浏览；页面和题库脚本在登录成功前不会加载。若需要服务端级别的强鉴权，可在 Cloudflare 控制台为 Pages 项目启用 Access（Zero Trust）。
 
 ## 本地预览
 

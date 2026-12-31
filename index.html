@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="auth-locked">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -55,6 +55,7 @@
           <button data-viewmode="list">套题总览</button>
         </div>
         <button class="ghost-btn" id="printBtn" title="打印当前套题讲义">打印讲义</button>
+        <button class="ghost-btn" id="logoutBtn" title="退出登录（需重新输入用户名和密码）">退出</button>
       </div>
     </header>
 
@@ -70,7 +71,7 @@
   <img id="lightboxImg" alt="原题大图">
 </div>
 
-<script src="data/manifest.js"></script>
-<script src="app.js"></script>
+<div class="auth-boot" id="authBoot" style="display:none">正在载入题库…</div>
+<script src="auth.js"></script>
 </body>
 </html>
