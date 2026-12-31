@@ -4,7 +4,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 /styles.css
   Cache-Control: public, max-age=0, must-revalidate
-/data/bank.js
+/data/manifest.js
+  Cache-Control: public, max-age=0, must-revalidate
+/data/series/*
   Cache-Control: public, max-age=0, must-revalidate
 /assets/*
   Cache-Control: public, max-age=604800

@@ -1,6 +1,7 @@
 (function(){
   'use strict';
-  const BANK = window.MAP_BANK;
+  const MANIFEST = window.MAP_MANIFEST || {title:'', series:[]};
+  const SERIES_DATA = window.MAP_SERIES = window.MAP_SERIES || {};
   const $ = s => document.querySelector(s);
   const storeKey = 'map_teacher_bank_v1';
   let saved = {};
@@ -18,23 +19,58 @@
     view: 'set',
     query: '',
     expanded: {},
-    printing: false
+    printing: false,
+    pendingNo: null,
+    pendingIndex: null
   };
 
+  // 目录（全量元数据）与按系列懒加载的数据
+  const BANK = { series: MANIFEST.series };
   const allSets = [];
   const setById = {};
   const seriesById = {};
+  const seriesLoads = {};
   const qidOf = (setId, no) => setId + '#' + no;
   BANK.series.forEach(se => {
+    se.loaded = false;
     seriesById[se.id] = se;
     se.sets.forEach(s => { s.seriesId = se.id; allSets.push(s); setById[s.id] = s; });
   });
+  const setQuestions = s => (s && s.questions) ? s.questions : [];
+  const qCount = s => (s && s.questions) ? s.questions.length : (s && s.questionCount) || 0;
+
+  function attachSeries(id){
+    const se = seriesById[id];
+    if (!se || se.loaded) return;
+    const full = SERIES_DATA[id];
+    if (!full) return;
+    (full.sets || []).forEach(fs => {
+      const ms = setById[fs.id];
+      if (ms) Object.assign(ms, fs);
+    });
+    se.loaded = true;
+  }
+  function loadSeries(id){
+    const se = seriesById[id];
+    if (!se) return Promise.resolve();
+    if (se.loaded) return Promise.resolve();
+    if (seriesLoads[id]) return seriesLoads[id];
+    seriesLoads[id] = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'data/series/' + id + '.js';
+      sc.async = true;
+      sc.onload = () => { attachSeries(id); resolve(); };
+      sc.onerror = () => { delete seriesLoads[id]; reject(new Error('系列数据加载失败 ' + id)); };
+      document.head.appendChild(sc);
+    });
+    return seriesLoads[id];
+  }
+
   const firstSet = allSets[0];
   state.seriesId = firstSet.seriesId;
   state.setId = firstSet.id;
   state.qIndex = 0;
   state.expanded[firstSet.seriesId] = true;
-  if (saved.progress[firstSet.id] != null) state.qIndex = Math.min(saved.progress[firstSet.id], firstSet.questions.length - 1);
 
   // ---------- helpers ----------
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -67,6 +103,10 @@
     $('#setSummary').textContent = `${sets.length}套`;
     const groups = {};
     sets.forEach(s => { (groups[s.seriesId] = groups[s.seriesId] || []).push(s); });
+    const progSets = new Set();
+    Object.keys(saved.done).forEach(k => progSets.add(k.split('#')[0]));
+    Object.keys(saved.starred).forEach(k => progSets.add(k.split('#')[0]));
+    Object.keys(saved.wrong).forEach(k => progSets.add(k.split('#')[0]));
     let html = '';
     BANK.series.forEach(se => {
       const list = groups[se.id];
@@ -75,16 +115,16 @@
       html += `<div class="series-group ${open?'open':''}" data-series="${se.id}">
         <button class="series-head" data-toggle-series="${se.id}">
           <span class="s-title">${esc(se.name)}</span>
-          <span class="s-meta">${list.length}套 · ${list.reduce((a,s)=>a+s.questions.length,0)}题 <span class="arrow">▶</span></span>
+          <span class="s-meta">${list.length}套 · ${list.reduce((a,s)=>a+qCount(s),0)}题 <span class="arrow">▶</span></span>
         </button>
         <div class="set-list">` +
         list.map(s => {
-          const hasProgress = s.questions.some(q => isDone(s,q) || isStar(s,q));
+          const hasProgress = progSets.has(s.id);
           return `<button class="set-item ${s.id===state.setId&&state.view==='set'?'active':''}" data-set="${s.id}">
             <span class="no">${String(s.setNo).padStart(2,'0')}</span>
             <span class="st">${esc(s.shortTitle)}</span>
             ${hasProgress?'<span class="done-dot" title="已有讲评记录"></span>':''}
-            <span class="cnt">${s.questions.length}</span>
+            <span class="cnt">${qCount(s)}</span>
           </button>`;
         }).join('') + `</div></div>`;
     });
@@ -101,15 +141,41 @@
     if (!s) return;
     state.setId = setId;
     state.seriesId = s.seriesId;
-    state.qIndex = Math.max(0, Math.min(qIndex || 0, s.questions.length - 1));
     state.view = 'set';
     state.expanded[s.seriesId] = true;
-    saved.progress[setId] = state.qIndex;
-    persist();
-    syncHash(s, s.questions[state.qIndex]);
+    state.pendingNo = null;
+    state.pendingIndex = Math.max(0, qIndex || 0);
     closeSidebar();
     render();
     $('#content').scrollTop = 0;
+  }
+
+  function resolvePending(){
+    const s = setById[state.setId];
+    const qs = setQuestions(s);
+    if (!qs.length) return;
+    let idx;
+    if (state.pendingNo != null){
+      const f = qs.findIndex(q => q.no === state.pendingNo);
+      idx = f < 0 ? 0 : f;
+      state.pendingNo = null;
+    } else if (state.pendingIndex != null){
+      idx = state.pendingIndex;
+      state.pendingIndex = null;
+    } else if (saved.progress[s.id] != null){
+      idx = saved.progress[s.id];
+    } else {
+      idx = state.qIndex || 0;
+    }
+    state.qIndex = Math.max(0, Math.min(idx, qs.length - 1));
+    saved.progress[s.id] = state.qIndex;
+  }
+
+  function loadingHTML(text){
+    return `<div class="wrap"><div class="empty"><div class="big">◌</div>${esc(text || '正在加载…')}</div></div>`;
+  }
+  function loadErrorHTML(msg){
+    return `<div class="wrap"><div class="empty"><div class="big">!</div>${esc(msg || '题库数据加载失败')}<br><span style="font-size:13px;color:var(--muted)">请检查网络后刷新页面重试</span></div></div>`;
   }
 
   // ---------- question rendering ----------
@@ -224,7 +290,7 @@
       <h2>${esc(s.title)}</h2>
       <div class="meta-row">
         <span class="pill primary">${esc(s.difficulty)}</span>
-        <span class="pill teal">${s.questions.length} 题</span>
+        <span class="pill teal">${qCount(s)} 题</span>
         <span class="pill">第 ${idx+1} / ${allSets.length} 套</span>
         ${s.pageRef ? `<span class="pill">${esc(s.pageRef)}</span>` : ''}
       </div>
@@ -291,12 +357,39 @@
     return html;
   }
 
+  let allSeriesPromise = null;
+  function ensureAllSeries(){
+    if (allSeriesPromise) return allSeriesPromise;
+    const queue = BANK.series.filter(se => !se.loaded).map(se => se.id);
+    if (!queue.length) return Promise.resolve();
+    const worker = () => {
+      if (!queue.length) return Promise.resolve();
+      const id = queue.shift();
+      return loadSeries(id).then(() => {
+        if (state.view === 'search') render();
+        return worker();
+      }).catch(() => worker());
+    };
+    allSeriesPromise = Promise.all([worker(), worker(), worker(), worker()]).then(() => {
+      allSeriesPromise = null;
+      if (state.view === 'search') render();
+    });
+    return allSeriesPromise;
+  }
+
   function renderSearch(){
     const q = state.query.trim().toLowerCase();
     if (!q) return `<div class="wrap"><div class="empty"><div class="big">⌕</div>请输入关键词搜索题干、参考答案或中文解析</div></div>`;
+    const total = BANK.series.length;
+    const loadedN = BANK.series.filter(se => se.loaded).length;
+    if (loadedN < total){
+      ensureAllSeries();
+      return `<div class="wrap"><div class="empty"><div class="big">⌕</div>正在加载全库检索数据 · ${loadedN}/${total} 个系列<br>
+        <span style="font-size:13px;color:var(--muted)">首次检索会加载全部题库（约 3 MB），之后命中浏览器缓存；只浏览当前套题不受影响。</span></div></div>`;
+    }
     const hits = [];
     allSets.forEach(s => {
-      s.questions.forEach(qq => {
+      setQuestions(s).forEach(qq => {
         const hay = [qq.stem, qq.answer, qq.analysis, qq.knowledge, qq.extension, qq.transfer, qq.note,
           qq.options.map(o=>o.text).join(' '), s.title, seriesById[s.seriesId].name].join(' ').toLowerCase();
         if (hay.includes(q)) hits.push({s, q:qq});
@@ -318,9 +411,20 @@
     return html + `</div>`;
   }
 
+  function missingSeriesForSaved(kind){
+    const keys = Object.keys(kind === 'star' ? saved.starred : saved.wrong);
+    const ids = new Set();
+    keys.forEach(k => {
+      const st = setById[String(k).split('#')[0]];
+      const se = st && seriesById[st.seriesId];
+      if (se && !se.loaded) ids.add(se.id);
+    });
+    return [...ids];
+  }
+
   function renderSaved(kind){
     const items = [];
-    allSets.forEach(s => s.questions.forEach(qq => {
+    allSets.forEach(s => setQuestions(s).forEach(qq => {
       const flag = kind === 'star' ? isStar(s,qq) : isWrong(s,qq);
       if (flag) items.push({s, q:qq});
     }));
@@ -377,19 +481,45 @@
     renderGrades();
     renderTree();
     const crumbMap = {set:'套题讲解', search:'搜索结果', starred:'重点标记', wrong:'错题本', about:'资料说明'};
+    const finish = () => {
+      $('#modeSwitch').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+      $('#viewSwitch').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.viewmode === state.viewMode));
+    };
     if (state.view === 'set'){
       const s = setById[state.setId];
       const se = seriesById[s.seriesId];
       $('#crumb').innerHTML = `${esc(se.gradeName)} › ${esc(se.name)} › <b>${esc(s.shortTitle)}</b>`;
+      if (!se.loaded){
+        $('#content').innerHTML = loadingHTML('正在加载「' + se.name + '」…');
+        const wantSet = s.id;
+        loadSeries(se.id).then(() => {
+          if (state.view === 'set' && state.setId === wantSet) render();
+        }).catch(err => {
+          if (state.view === 'set' && state.setId === wantSet) $('#content').innerHTML = loadErrorHTML(err && err.message);
+        });
+        finish();
+        return;
+      }
+      resolvePending();
+      syncHash(s, setQuestions(s)[state.qIndex]);
       $('#content').innerHTML = renderSetView();
+    } else if (state.view === 'starred' || state.view === 'wrong'){
+      const kind = state.view === 'starred' ? 'star' : 'wrong';
+      const miss = missingSeriesForSaved(kind);
+      $('#crumb').innerHTML = `<b>${crumbMap[state.view]}</b>`;
+      if (miss.length){
+        $('#content').innerHTML = loadingHTML('正在加载已标记的题目…');
+        const view = state.view;
+        Promise.all(miss.map(loadSeries)).then(() => { if (state.view === view) render(); })
+          .catch(() => { if (state.view === view && $('#content')) $('#content').innerHTML = loadErrorHTML(); });
+      } else {
+        $('#content').innerHTML = renderSaved(kind);
+      }
     } else {
       $('#crumb').innerHTML = `<b>${crumbMap[state.view]}</b>`;
-      $('#content').innerHTML = state.view === 'search' ? renderSearch()
-        : state.view === 'about' ? renderAbout()
-        : renderSaved(state.view === 'starred' ? 'star' : 'wrong');
+      $('#content').innerHTML = state.view === 'search' ? renderSearch() : renderAbout();
     }
-    $('#modeSwitch').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
-    $('#viewSwitch').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.viewmode === state.viewMode));
+    finish();
   }
 
   // ---------- events ----------
@@ -399,7 +529,7 @@
     if (btn && btn.dataset.grade){
       state.grade = btn.dataset.grade;
       const vs = visibleSets();
-      if (!vs.some(s => s.id === state.setId) && vs.length) state.setId = vs[0].id;
+      if (!vs.some(s => s.id === state.setId) && vs.length){ state.setId = vs[0].id; state.pendingIndex = 0; }
       render(); return;
     }
     if (btn && btn.dataset.toggleSeries){
@@ -424,7 +554,7 @@
     const act = actEl.dataset.act;
     const s = setById[actEl.dataset.set || state.setId];
     const no = parseInt(actEl.dataset.no || '0', 10);
-    const qq = s && s.questions.find(x => x.no === no);
+    const qq = s && setQuestions(s).find(x => x.no === no);
     const key = qq && qid(s, qq);
     switch(act){
       case 'star': if(key){ saved.starred[key] = !saved.starred[key]; persist(); render(); } break;
@@ -456,7 +586,8 @@
       case 'prev-set': case 'next-set': if(actEl.dataset.set) selectSet(actEl.dataset.set, 0); break;
       case 'jump-result': {
         const set = setById[actEl.dataset.set];
-        const idx = set.questions.findIndex(x => x.no === no);
+        if (!set) break;
+        const idx = setQuestions(set).findIndex(x => x.no === no);
         state.viewMode = 'single';
         selectSet(set.id, idx < 0 ? 0 : idx);
         break;
@@ -492,6 +623,8 @@
 
   // print
   $('#printBtn').addEventListener('click', () => {
+    const cur = setById[state.setId];
+    if (!cur || !cur.questions) return;
     const prevMode = state.mode, prevView = state.viewMode, prevViewName = state.view;
     state.printing = true; state.mode = 'teacher'; state.view = 'set'; state.viewMode = 'list';
     render();
@@ -509,6 +642,7 @@
     if (e.target.tagName === 'INPUT' || !$('#lightbox').hidden) return;
     if (state.view !== 'set') return;
     const s = setById[state.setId];
+    if (!s || !s.questions) return;
     if (e.key === 'ArrowLeft' && state.viewMode === 'single' && state.qIndex > 0){
       state.qIndex--; saved.progress[s.id] = state.qIndex; persist(); render();
     } else if (e.key === 'ArrowRight' && state.viewMode === 'single' && state.qIndex < s.questions.length - 1){
@@ -532,16 +666,18 @@
   // deep link: #setId or #setId/qNo
   function applyHash(){
     const m = (location.hash || '').replace(/^#/, '').match(/^([a-z0-9_-]+)(?:\/(\d+))?$/i);
-    if (m && setById[m[1]]){
-      const s = setById[m[1]];
-      const idx = m[2] ? Math.max(0, s.questions.findIndex(q => q.no === parseInt(m[2],10))) : (saved.progress[s.id] || 0);
-      state.view = 'set'; state.viewMode = 'single';
-      state.setId = s.id; state.seriesId = s.seriesId;
-      state.qIndex = Math.min(idx, s.questions.length - 1);
-      state.expanded[s.seriesId] = true;
-    }
+    if (!(m && setById[m[1]])) return false;
+    const s = setById[m[1]];
+    state.view = 'set'; state.viewMode = 'single';
+    state.setId = s.id; state.seriesId = s.seriesId;
+    state.expanded[s.seriesId] = true;
+    state.pendingIndex = null;
+    state.pendingNo = m[2] ? parseInt(m[2], 10) : null;
+    return true;
   }
   window.addEventListener('hashchange', () => { applyHash(); render(); });
   applyHash();
   render();
+  // 首屏渲染完成后空闲时静默预热其余系列，使全库搜索无需等待
+  setTimeout(() => { ensureAllSeries(); }, 2500);
 })();
