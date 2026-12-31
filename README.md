@@ -1,6 +1,6 @@
 # MAP 考试题库 · 教师版
 
-MAP 官方原卷题库（26 个系列、525 套、7745 题），纯静态网站：单题原卷图、官方答案、中文详解、中英对照与官方英文原版解析。
+MAP 官方原卷题库（26 个系列、525 套、7745 题），纯静态网站：单题原卷图、官方答案、官方英文原版解析（置顶）、题目与答案中文对应翻译、中文详解与中英对照。
 
 ## 在线地址
 
@@ -14,7 +14,7 @@ Cloudflare Pages 已连接本仓库的 `main` 分支：每次 `git push` 后自�
 - Framework preset：`None`
 - Build command：留空
 - Build output directory：`/`
-- `_headers`：`index.html` / `app.js` / `styles.css` / `data/bank.js` 每次校验更新；`assets/*` 缓存 7 天
+- `_headers`：`index.html` / `app.js` / `styles.css` / `data/manifest.js` / `data/series/*` 每次校验更新；`assets/*` 缓存 7 天
 - `.nojekyll`：仅为兼容 GitHub Pages 保留
 
 ## 本地预览
@@ -36,9 +36,22 @@ git add -A && git commit -m "更新说明" && git push origin main
 ## 数据结构与加载方式
 
 - `data/manifest.js`：系列 / 套题目录（约 100 KB），首屏只加载它。
-- `data/series/<系列ID>.js`：26 个系列各一个文件，选中某系列时按需加载；其余系列在首屏渲染后约 2.5 秒静默预热，全库搜索不用等。
+- `data/series/<系列ID>.js`：26 个系列各一个文件，只有选中该系列、打开相关标记/错题或使用搜索时才加载；其余系列不再后台预下载，省流量。
 - 首屏只用下载目录 + 当前系列，不再下载旧的 19 MB 全量 `data/bank.js`。
 - 以后增删题目：直接改 `data/manifest.js` 和对应 `data/series/*.js`，保持 `window.MAP_MANIFEST` / `window.MAP_SERIES` 结构，且目录里的 `questionCount` 与题目数一致。
+
+## 题卡解析结构与翻译字段
+
+参考答案下方依次为：官方英文答案解析（原版，置顶）→ 中文对应翻译 · 题目与答案 → 中英对照逐句精讲（折叠）→ 详细解析（中文）→ 知识点 → 官方答案页原图（折叠）。
+
+中文对应翻译的数据字段：
+
+- `q.bilingual.stemZh`：题干中文译文（G2 数学、G2/G3 阅读为逐题手写，其余为翻译引擎生成的中文参考译文）
+- `q.bilingual.optionsZh`：`[{letter, text}]` 选项中文对照
+- `q.bilingual.answerZh`：正确答案的中文对应（如 `C. x+17 < y+20` 的中文译文）
+- `q.officialReasonZh`：官方英文答案解析的中文参考译文；英文原版仍在 `q.officialReason`
+
+译文由上级目录的 `translate_all.py`（生成 `zh_cache.json`）与 `apply_translations.py`（写回系列文件）维护，可在缓存基础上重跑。
 
 ## 注意
 

@@ -221,29 +221,42 @@
     } else {
       h += `<div class="answer-box"><span class="badge">参考答案</span><span class="aval">${esc(q.answer || ansLetter || '见原卷')}</span>
         ${student ? `<span class="pill ${isCorrect?'teal':'amber'}" style="margin-left:auto">${isCorrect?'回答正确':'正确答案见左'}</span>` : ''}</div>`;
-      if (q.bilingual){
-        const b = q.bilingual;
-        let bh = `<div class="bilingual-box"><div class="block-label">中英对照 · 题干翻译与重点词汇</div>`;
-        if (b.stemZh) bh += `<div class="zh-stem">${hl(b.stemZh, q)}</div>`;
-        if (b.optionsZh && b.optionsZh.length){
-          bh += `<div class="zh-options">` + b.optionsZh.map(o =>
-            `<span class="zh-opt"><b>${esc(o.letter)}.</b> ${hl(o.text, q)}</span>`).join('') + `</div>`;
+      const b = q.bilingual || {};
+      const zhOpts = (b.optionsZh || []);
+      const zhOptOf = L => { const x = zhOpts.find(o => o.letter === L); return x ? x.text : ''; };
+      // 1) 官方英文答案解析（原版）置顶
+      if (q.officialReason){
+        h += `<div class="official-en"><div class="block-label">官方英文答案解析（原版）</div><p>${esc(q.officialReason)}</p></div>`;
+      }
+      // 2) 中文对应翻译：题目 · 选项 · 答案 · 官方解析译文
+      {
+        let zh = `<div class="zh-trans"><div class="block-label">中文对应翻译 · 题目与答案</div>`;
+        if (b.stemZh) zh += `<div class="zh-row"><span class="zh-k">题目</span><span class="zh-v zh-stem">${hl(b.stemZh, q)}</span></div>`;
+        if (zhOpts.length){
+          zh += `<div class="zh-row"><span class="zh-k">选项</span><div class="zh-v zh-options">` + zhOpts.map(o =>
+            `<span class="zh-opt ${ansLetter && o.letter === ansLetter ? 'is-answer' : ''}"><b>${esc(o.letter)}.</b> ${hl(o.text, q)}</span>`).join('') + `</div></div>`;
+        }
+        if (b.answerZh || q.answer || ansLetter){
+          const shown = b.answerZh || (ansLetter ? ansLetter + (zhOptOf(ansLetter) ? '. ' + zhOptOf(ansLetter) : '') : (q.answer || ''));
+          zh += `<div class="zh-row"><span class="zh-k">答案</span><span class="zh-v zh-answer">${hl(shown, q)}</span></div>`;
+        }
+        if (q.officialReasonZh){
+          zh += `<div class="zh-row"><span class="zh-k">解析译文</span><span class="zh-v zh-exp">${hl(q.officialReasonZh, q)}</span></div>`;
         }
         if (b.vocab && b.vocab.length){
-          bh += `<div class="vocab-list">` + b.vocab.map(([en, zh]) =>
-            `<span class="vocab-item"><b>${esc(en)}</b> ${esc(zh)}</span>`).join('') + `</div>`;
+          zh += `<div class="vocab-list">` + b.vocab.map(([en, zhv]) =>
+            `<span class="vocab-item"><b>${esc(en)}</b> ${esc(zhv)}</span>`).join('') + `</div>`;
         }
-        bh += `</div>`;
-        h += bh;
+        zh += `</div>`;
+        h += zh;
       }
-      const b = q.bilingual || {};
       if ((b.sentences && b.sentences.length) || (b.reasonSentences && b.reasonSentences.length)){
         const rows = arr => (arr || []).map(x => `<div class="sg-row">
           <div class="sg-en">${esc(x.en)}</div>
           ${x.zh ? `<div class="sg-zh">${hl(x.zh, q)}</div>` : ''}
           ${x.hint ? `<div class="sg-hint">${esc(x.hint)}</div>` : ''}
         </div>`).join('');
-        let sh = `<details class="sentence-gloss" open><summary>中英对照逐句精讲（英文原句 · 中文对照 · 句型点拨）</summary>`;
+        let sh = `<details class="sentence-gloss"><summary>中英对照逐句精讲（英文原句 · 中文对照 · 句型点拨）</summary>`;
         if (b.sentences && b.sentences.length)
           sh += `<div class="sg-group"><div class="sg-title">题干逐句对照</div>${rows(b.sentences)}</div>`;
         if (b.reasonSentences && b.reasonSentences.length)
@@ -252,9 +265,6 @@
       }
       if (q.analysis){
         h += `<div class="analysis-box"><div class="block-label">详细解析（中文）</div><p>${hl(q.analysis, q)}</p></div>`;
-      }
-      if (q.officialReason){
-        h += `<div class="official-en"><div class="block-label">官方英文答案解析（原版）</div><p>${esc(q.officialReason)}</p></div>`;
       }
       const extra = [
         ['knowledge','系统知识点 / 考点','k-knowledge'],
@@ -453,10 +463,11 @@
       <div class="about-card">
         <h3>解析深度与核验说明</h3>
         <ul>
-          <li><b>题卡解析结构</b>：自上而下依次为「中英对照 · 题干翻译与重点词汇」→「中英对照逐句精讲（英文原句 · 中文对照 · 句型点拨）」→「详细解析（中文）」→「官方英文答案解析（原版）」→「系统知识点 / 考点」→「官方答案页原图（折叠）」。官方英文理由逐题原版保留在中文解析下方，便于课堂双语对照讲评。</li>
+          <li><b>题卡解析结构</b>：参考答案下方自上而下依次为「官方英文答案解析（原版，置顶）」→「中文对应翻译 · 题目与答案（题目、选项、答案、官方解析参考译文）」→「中英对照逐句精讲（折叠）」→「详细解析（中文）」→「系统知识点 / 考点」→「官方答案页原图（折叠）」。英文原版在上、中文译文在下，方便课堂逐题双语讲评。</li>
+          <li><b>中文参考译文</b>：在 G2 数学、G2/G3 阅读逐题手写译文之外，其余各系列的题干、选项、正确答案与官方英文解析均由翻译引擎批量生成中文参考译文，并统一做了术语校订（如 thousands＝千位、like terms＝同类项）。译文仅供备课时快速对照，<b>以官方英文原版为准</b>。</li>
           <li><b>G2 数学（22 套 253 题）</b>：逐题手写题干中文翻译、核心词汇中英对照、官方英文理由中文解释与详细解题步骤；同时校正了原卷答案串行与伪题。</li>
           <li><b>二年级阅读（27 套 270 题）与三年级阅读（41 套 506 题）</b>：逐题手写中文详细解析与知识点，文中保留英文关键词对照，答案逐条核对官方 ANSWERS 页，原卷印刷笔误已在解析中标注校勘。</li>
-          <li><b>其余各年级 reading / math / language use</b>：中文解析已全部升级为结构化详解（题意与中英对照、重点词汇、解题思路、官方理由中文解释、答案指向）；逐句对照层把英文原句拆开，给出准确的中文句式翻译或逐词对照与句型点拨，<b>英文原文一律并列保留，不用机器直译冒充中文译文</b>。</li>
+          <li><b>其余各年级 reading / math / language use</b>：详细解析为结构化中文详解（题意与中英对照、重点词汇、解题思路、官方理由中文解释、答案指向）；逐句对照层把英文原句拆开，给出准确的中文句式翻译或逐词对照与句型点拨，英文原文一律并列保留。</li>
           <li><b>答案页扫描版式特殊（如 G6–G8 阅读答案表、摸底测试无答案页）</b>：凡未能可靠识别字母的题目，参考答案显示「见原卷」，并在题卡下方直接附带<b>官方答案页原图</b>，老师可对照原卷讲评，绝不臆造答案。</li>
           <li><b>原卷页面图</b>：每题均配对应 PDF 页面图（可点击放大），文字题干与选项用于快速检索与投屏，以原卷页面为准。</li>
         </ul>
@@ -678,6 +689,4 @@
   window.addEventListener('hashchange', () => { applyHash(); render(); });
   applyHash();
   render();
-  // 首屏渲染完成后空闲时静默预热其余系列，使全库搜索无需等待
-  setTimeout(() => { ensureAllSeries(); }, 2500);
 })();

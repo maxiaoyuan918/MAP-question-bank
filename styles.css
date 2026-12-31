@@ -223,9 +223,19 @@ button{cursor:pointer}
 .analysis-box p{margin:0;font-size:14px;line-height:1.8;color:var(--ink)}
 .bilingual-box{background:#f6faff;border:1px solid #d5e4f7;border-left:3px solid var(--teal);border-radius:10px;padding:13px 16px;margin-bottom:12px}
 .bilingual-box .block-label{color:var(--teal)}
-.zh-stem{font-size:14px;line-height:1.8;color:var(--ink);font-weight:600;margin-bottom:8px}
-.zh-options{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;line-height:1.6;color:var(--ink-2);margin-bottom:8px}
+.zh-trans{background:#f6faff;border:1px solid #d5e4f7;border-left:3px solid var(--teal);border-radius:10px;padding:13px 16px;margin-bottom:12px}
+.zh-trans .block-label{color:var(--teal)}
+.zh-row{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.zh-row + .zh-row{border-top:1px dashed #d9e6f5}
+.zh-k{flex:none;width:56px;font-size:11px;font-weight:750;color:var(--teal);background:#fff;border:1px solid #d5e4f7;border-radius:6px;padding:2px 0;text-align:center;margin-top:2px}
+.zh-v{flex:1;min-width:0;font-size:14px;line-height:1.8;color:var(--ink)}
+.zh-stem{font-weight:600;margin:0}
+.zh-options{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;line-height:1.7;color:var(--ink-2);margin:0}
 .zh-opt b{color:var(--teal)}
+.zh-opt.is-answer{background:#e8f6f3;border-radius:6px;padding:0 6px;color:var(--ink)}
+.zh-answer{font-weight:700;color:#0c6f66}
+.zh-exp{color:var(--ink-2)}
+.zh-trans .vocab-list{margin-top:8px;padding-top:8px;border-top:1px dashed #d9e6f5}
 .vocab-list{display:flex;flex-wrap:wrap;gap:6px}
 .vocab-item{font-size:12px;line-height:1.5;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid #d5e4f7;color:var(--ink-2)}
 .vocab-item b{color:var(--primary);font-weight:650}
@@ -330,7 +340,7 @@ mark{background:#fff1b8;color:#7a4b00;padding:0 2px;border-radius:3px}
   .set-header h2{font-size:17px}
   .q-card,.list-card{box-shadow:none;border:1px solid #ddd;break-inside:avoid;page-break-inside:avoid;margin-bottom:10px}
   .q-images img{max-height:300px}
-  .analysis-box,.extra-block,.answer-box,.bilingual-box,.official-en,.sentence-gloss{background:#fff!important}
+  .analysis-box,.extra-block,.answer-box,.bilingual-box,.zh-trans,.official-en,.sentence-gloss{background:#fff!important}
   .sentence-gloss>summary{display:none}
   .sg-row{break-inside:avoid}
   .hidden-answer{display:none!important}
