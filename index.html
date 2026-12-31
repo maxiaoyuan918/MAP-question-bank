@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAP 考试题库 · 官方原卷教师版</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">MAP</div>
+      <div class="brand-text">
+        <h1>MAP 题库 · 教师版</h1>
+        <p>分套题 · 逐题中文解析</p>
+      </div>
+    </div>
+
+    <div class="side-search">
+      <input type="search" id="searchInput" placeholder="搜索题干、解析、知识点…" autocomplete="off">
+      <span class="search-hint">支持英文原题与中文讲解</span>
+    </div>
+
+    <div class="side-quick">
+      <button class="quick-btn" data-view="starred"><span>★</span> 重点标记 <em id="starCount">0</em></button>
+      <button class="quick-btn" data-view="wrong"><span>✕</span> 错题本 <em id="wrongCount">0</em></button>
+      <button class="quick-btn" data-view="about"><span>i</span> 资料说明</button>
+    </div>
+
+    <div class="side-section">
+      <div class="side-label">年级筛选</div>
+      <div class="grade-chips" id="gradeChips"></div>
+    </div>
+
+    <div class="side-section side-sets">
+      <div class="side-label">套题目录 <span id="setSummary"></span></div>
+      <div id="setTree" class="set-tree"></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main" id="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" id="menuToggle" title="展开目录">☰</button>
+      <div class="crumb" id="crumb">MAP 题库</div>
+      <div class="topbar-actions">
+        <div class="segmented" id="modeSwitch">
+          <button data-mode="teacher" class="active">教师讲解</button>
+          <button data-mode="student">学生作答</button>
+        </div>
+        <div class="segmented compact" id="viewSwitch">
+          <button data-viewmode="single" class="active">逐题精讲</button>
+          <button data-viewmode="list">套题总览</button>
+        </div>
+        <button class="ghost-btn" id="printBtn" title="打印当前套题讲义">打印讲义</button>
+      </div>
+    </header>
+
+    <div class="content" id="content">
+      <!-- Dynamic content -->
+    </div>
+  </main>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lightbox-close" id="lightboxClose" aria-label="关闭">×</button>
+  <img id="lightboxImg" alt="原题大图">
+</div>
+
+<script src="data/bank.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
